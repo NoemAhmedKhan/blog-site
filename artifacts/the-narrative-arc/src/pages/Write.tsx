@@ -1,0 +1,413 @@
+import { useState, useEffect } from "react";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { PenTool, Upload, Link as LinkIcon, Info } from "lucide-react";
+import { useCreatePost, useUploadImage, useListPosts } from "@workspace/api-client-react";
+import { useLocation } from "wouter";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { PostCard } from "@/components/ui/PostCard";
+
+const formSchema = z.object({
+  title: z.string().min(3, "Title must be at least 3 characters").max(100),
+  content: z.string().min(20, "Content must be at least 20 characters"),
+  authorName: z.string().min(2, "Author name must be at least 2 characters"),
+  email: z.string().email("Invalid email address"),
+  type: z.enum(["normal", "sponsored"]),
+  imageUrl: z.string().optional(),
+  orderId: z.string().optional(),
+  paymentMethod: z.string().optional(),
+  transactionId: z.string().optional(),
+  receiptUrl: z.string().optional(),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+export default function Write() {
+  const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  const createPostMutation = useCreatePost();
+  const uploadImageMutation = useUploadImage();
+  const { data: postsData } = useListPosts({ limit: 6 });
+
+  const [imageTab, setImageTab] = useState<"upload" | "url">("url");
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      title: "",
+      content: "",
+      authorName: "",
+      email: "",
+      type: "normal",
+      imageUrl: "",
+      orderId: crypto.randomUUID(),
+      paymentMethod: "payoneer",
+      transactionId: "",
+      receiptUrl: "",
+    },
+  });
+
+  const postType = form.watch("type");
+  const paymentMethod = form.watch("paymentMethod");
+
+  useEffect(() => {
+    if (postType === "sponsored" && !form.getValues("orderId")) {
+      form.setValue("orderId", crypto.randomUUID());
+    }
+  }, [postType, form]);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      
+      // The generated hook doesn't easily support FormData body if generated with JSON
+      // So we'll use a direct fetch for the upload
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) throw new Error("Upload failed");
+      const data = await response.json();
+      
+      form.setValue("imageUrl", data.url);
+      toast({ title: "Image uploaded successfully" });
+    } catch (err) {
+      toast({ title: "Image upload failed", variant: "destructive" });
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      if (!response.ok) throw new Error("Upload failed");
+      const data = await response.json();
+      form.setValue("receiptUrl", data.url);
+      toast({ title: "Receipt uploaded successfully" });
+    } catch (err) {
+      toast({ title: "Receipt upload failed", variant: "destructive" });
+    }
+  };
+
+  const onSubmit = (data: FormValues) => {
+    if (data.type === "sponsored" && (data.paymentMethod === "jazzcash" || data.paymentMethod === "easypaisa")) {
+      if (!data.transactionId || !data.receiptUrl) {
+        toast({ title: "Transaction ID and Receipt are required", variant: "destructive" });
+        return;
+      }
+    }
+
+    createPostMutation.mutate({ data }, {
+      onSuccess: () => {
+        toast({ title: "Post submitted successfully", description: "Your post is pending approval." });
+        setLocation("/");
+      },
+      onError: () => {
+        toast({ title: "Failed to submit post", variant: "destructive" });
+      }
+    });
+  };
+
+  return (
+    <div className="min-h-[100dvh] flex flex-col bg-background">
+      <Navbar />
+
+      <main className="flex-1 py-12 px-4 md:px-6">
+        <div className="max-w-[800px] mx-auto mb-20">
+          <div className="mb-10 text-center">
+            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center text-primary mx-auto mb-6">
+              <PenTool className="w-8 h-8" />
+            </div>
+            <h1 className="text-4xl md:text-5xl font-serif font-bold text-foreground mb-4">Write a Story</h1>
+            <p className="text-lg text-muted-foreground">Share your insights, essays, or narratives with our readers.</p>
+          </div>
+
+          <Card className="border-border/60 shadow-lg">
+            <CardContent className="p-6 md:p-10">
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="authorName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Author Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Jane Doe" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email Address</FormLabel>
+                          <FormControl>
+                            <Input type="email" placeholder="jane@example.com" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Title</FormLabel>
+                        <FormControl>
+                          <Input placeholder="An Intriguing Title..." className="text-lg font-serif" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="space-y-3">
+                    <Label>Cover Image</Label>
+                    <Tabs value={imageTab} onValueChange={(v) => setImageTab(v as "upload" | "url")} className="w-full">
+                      <TabsList className="grid w-full grid-cols-2 max-w-md">
+                        <TabsTrigger value="url"><LinkIcon className="w-4 h-4 mr-2" /> URL</TabsTrigger>
+                        <TabsTrigger value="upload"><Upload className="w-4 h-4 mr-2" /> Upload File</TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="url" className="mt-4">
+                        <FormField
+                          control={form.control}
+                          name="imageUrl"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <Input placeholder="https://example.com/image.jpg" {...field} value={field.value || ""} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </TabsContent>
+                      <TabsContent value="upload" className="mt-4">
+                        <div className="flex items-center gap-4">
+                          <Input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploadingImage} />
+                          {uploadingImage && <span className="text-sm text-muted-foreground animate-pulse">Uploading...</span>}
+                        </div>
+                        {form.watch("imageUrl") && imageTab === "upload" && (
+                          <div className="mt-2 text-sm text-green-600">Image uploaded successfully!</div>
+                        )}
+                      </TabsContent>
+                    </Tabs>
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="content"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Content</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Write your story here... (Markdown supported)" 
+                            className="min-h-[300px] font-serif text-base resize-y"
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="type"
+                    render={({ field }) => (
+                      <FormItem className="space-y-3">
+                        <FormLabel>Post Type</FormLabel>
+                        <FormControl>
+                          <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="flex flex-col space-y-1"
+                          >
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="normal" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">
+                                Normal Post (Free)
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="sponsored" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer text-primary font-medium">
+                                Sponsored Post ($1 Premium Reach)
+                              </FormLabel>
+                            </FormItem>
+                          </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {postType === "sponsored" && (
+                    <div className="bg-muted/30 p-6 rounded-lg border border-border/60 space-y-6 mt-6">
+                      <h3 className="font-serif text-xl font-bold flex items-center gap-2">
+                        Payment Details
+                      </h3>
+                      
+                      <FormField
+                        control={form.control}
+                        name="orderId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Order ID</FormLabel>
+                            <FormControl>
+                              <Input {...field} disabled className="bg-muted/50 font-mono text-sm" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="paymentMethod"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Payment Method</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select payment method" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="payoneer">Payoneer</SelectItem>
+                                <SelectItem value="jazzcash">JazzCash</SelectItem>
+                                <SelectItem value="easypaisa">EasyPaisa</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {paymentMethod === "payoneer" ? (
+                        <div className="bg-primary/5 p-4 rounded border border-primary/20 flex gap-3 text-sm text-primary">
+                          <Info className="w-5 h-5 flex-shrink-0" />
+                          <p>We will send your payment request to <strong>{form.watch("email") || "your email"}</strong> within 5–10 minutes.</p>
+                        </div>
+                      ) : (paymentMethod === "jazzcash" || paymentMethod === "easypaisa") && (
+                        <div className="space-y-6">
+                          <Card className="bg-background border-primary/20">
+                            <CardContent className="p-4 space-y-2 text-sm">
+                              <p className="font-semibold mb-2">Send $1 equivalent to:</p>
+                              <div className="flex justify-between border-b pb-1">
+                                <span className="text-muted-foreground">Receiver Name:</span>
+                                <span className="font-medium">Noem Ahmed Khan</span>
+                              </div>
+                              <div className="flex justify-between border-b pb-1">
+                                <span className="text-muted-foreground">Account Number:</span>
+                                <span className="font-medium font-mono">03151144038</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">Amount:</span>
+                                <span className="font-bold text-primary">$1.00</span>
+                              </div>
+                            </CardContent>
+                          </Card>
+
+                          <div className="grid md:grid-cols-2 gap-6">
+                            <FormField
+                              control={form.control}
+                              name="transactionId"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Transaction ID</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="Enter TID" {...field} value={field.value || ""} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            
+                            <div className="space-y-3">
+                              <Label>Upload Receipt</Label>
+                              <Input type="file" accept="image/*,application/pdf" onChange={handleReceiptUpload} />
+                              {form.watch("receiptUrl") && <p className="text-xs text-green-600">Receipt attached</p>}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex justify-end pt-4 border-t border-border/40">
+                    <Button 
+                      type="submit" 
+                      size="lg" 
+                      className="font-serif px-10 text-lg h-12"
+                      disabled={createPostMutation.isPending}
+                    >
+                      {createPostMutation.isPending 
+                        ? "Submitting..." 
+                        : postType === "sponsored" 
+                          ? paymentMethod === "payoneer" ? "Submit Post" : "Mark as Paid & Submit"
+                          : "Publish Post"
+                      }
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="max-w-[1200px] mx-auto mt-24">
+          <h2 className="text-3xl font-serif font-bold text-foreground mb-8">Recent Submissions</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {postsData?.posts.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}

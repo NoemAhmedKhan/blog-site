@@ -1,22 +1,27 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: API specification
+  version: 0.2.0
+  description: The Narrative Arc API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: posts
+    description: Blog post operations
+  - name: upload
+    description: File upload operations
+  - name: admin
+    description: Admin operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +29,262 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /posts:
+    get:
+      operationId: listPosts
+      tags: [posts]
+      summary: List approved posts
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: List of approved posts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPostsResponse"
+
+    post:
+      operationId: createPost
+      tags: [posts]
+      summary: Create a post (normal or sponsored)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePostBody"
+      responses:
+        "201":
+          description: Post created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Duplicate Order ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /posts/{id}:
+    get:
+      operationId: getPost
+      tags: [posts]
+      summary: Get a single post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Post found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /upload:
+    post:
+      operationId: uploadImage
+      tags: [upload]
+      summary: Upload an image file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Upload successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadImageResponse"
+        "400":
+          description: Upload error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLoginResponse"
+        "401":
+          description: Invalid password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/posts:
+    get:
+      operationId: adminListPosts
+      tags: [admin]
+      summary: Admin list all posts
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected, all]
+            default: all
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Admin post list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminListPostsResponse"
+
+  /admin/posts/{id}/approve:
+    patch:
+      operationId: adminApprovePost
+      tags: [admin]
+      summary: Approve a post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Post approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPost"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/posts/{id}/reject:
+    patch:
+      operationId: adminRejectPost
+      tags: [admin]
+      summary: Reject a post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Post rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPost"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/payment-requests:
+    get:
+      operationId: adminListPaymentRequests
+      tags: [admin]
+      summary: Admin list all payment requests
+      responses:
+        "200":
+          description: Payment requests list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPaymentRequestsResponse"
+
+  /admin/payment-requests/{id}/notify:
+    post:
+      operationId: adminNotifyPayment
+      tags: [admin]
+      summary: Send payment notification email to user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Notification sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotifyResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +295,277 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        authorName:
+          type: string
+        email:
+          type: string
+        type:
+          type: string
+          enum: [normal, sponsored]
+        orderId:
+          type: ["string", "null"]
+        paymentStatus:
+          type: string
+          enum: [pending, paid, verified, na]
+        approvalStatus:
+          type: string
+          enum: [pending, approved, rejected]
+        transactionId:
+          type: ["string", "null"]
+        receiptUrl:
+          type: ["string", "null"]
+        paymentMethod:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - content
+        - authorName
+        - email
+        - type
+        - paymentStatus
+        - approvalStatus
+        - createdAt
+
+    PostSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        snippet:
+          type: string
+        type:
+          type: string
+          enum: [normal, sponsored]
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - snippet
+        - type
+        - createdAt
+
+    ListPostsResponse:
+      type: object
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostSummary"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - posts
+        - total
+        - page
+        - limit
+
+    AdminPost:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        authorName:
+          type: string
+        email:
+          type: string
+        type:
+          type: string
+          enum: [normal, sponsored]
+        orderId:
+          type: ["string", "null"]
+        paymentStatus:
+          type: string
+          enum: [pending, paid, verified, na]
+        approvalStatus:
+          type: string
+          enum: [pending, approved, rejected]
+        transactionId:
+          type: ["string", "null"]
+        receiptUrl:
+          type: ["string", "null"]
+        paymentMethod:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - content
+        - authorName
+        - email
+        - type
+        - paymentStatus
+        - approvalStatus
+        - createdAt
+
+    AdminListPostsResponse:
+      type: object
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminPost"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - posts
+        - total
+        - page
+        - limit
+
+    CreatePostBody:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        authorName:
+          type: string
+        email:
+          type: string
+        type:
+          type: string
+          enum: [normal, sponsored]
+        orderId:
+          type: ["string", "null"]
+        transactionId:
+          type: ["string", "null"]
+        receiptUrl:
+          type: ["string", "null"]
+        paymentMethod:
+          type: ["string", "null"]
+      required:
+        - title
+        - content
+        - authorName
+        - email
+        - type
+
+    UploadImageResponse:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+        - url
+
+    AdminLoginBody:
+      type: object
+      properties:
+        password:
+          type: string
+      required:
+        - password
+
+    AdminLoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        token:
+          type: string
+      required:
+        - success
+        - token
+
+    PaymentRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        postId:
+          type: integer
+        orderId:
+          type: string
+        authorName:
+          type: string
+        email:
+          type: string
+        amount:
+          type: string
+        paymentMethod:
+          type: string
+        transactionId:
+          type: ["string", "null"]
+        receiptUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, confirmed, rejected]
+        createdAt:
+          type: string
+      required:
+        - id
+        - postId
+        - orderId
+        - authorName
+        - email
+        - amount
+        - paymentMethod
+        - status
+        - createdAt
+
+    ListPaymentRequestsResponse:
+      type: object
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentRequest"
+      required:
+        - requests
+
+    NotifyResponse:
+      type: object
+      properties:
+        sent:
+          type: boolean
+        message:
+          type: string
+      required:
+        - sent
+        - message
