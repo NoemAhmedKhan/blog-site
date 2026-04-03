@@ -8,6 +8,7 @@ import {
   GetPostParams,
   GetPostResponse,
 } from "@workspace/api-zod";
+import { sendAdminNotification } from "./admin";
 
 const router: IRouter = Router();
 
@@ -96,11 +97,7 @@ router.post("/posts", async (req, res): Promise<void> => {
 
   const paymentStatus =
     data.type === "sponsored"
-      ? data.paymentMethod === "payoneer"
-        ? "pending"
-        : data.transactionId
-        ? "paid"
-        : "pending"
+      ? "pending"
       : "na";
 
   const [post] = await db
@@ -133,6 +130,24 @@ router.post("/posts", async (req, res): Promise<void> => {
       receiptUrl: data.receiptUrl ?? null,
       status: "pending",
     });
+
+    // Send admin notification email (non-blocking)
+    sendAdminNotification({
+      subject: `New Sponsored Post Submission - ${data.paymentMethod?.toUpperCase() ?? "PAYONEER"}`,
+      html: `
+        <h2>New Sponsored Post Payment Request</h2>
+        <table style="border-collapse: collapse; width: 100%;">
+          <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Author Name</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.authorName}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Email</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.email}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Post Title</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.title}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Payment Method</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.paymentMethod ?? "payoneer"}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Order ID</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.orderId}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Transaction ID</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.transactionId ?? "N/A"}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Amount</strong></td><td style="padding: 8px; border: 1px solid #ddd;">$1.00</td></tr>
+        </table>
+        <p style="margin-top: 16px;">Please log in to the admin dashboard to review and approve this post.</p>
+      `,
+    }).catch(() => {});
   }
 
   res.status(201).json(

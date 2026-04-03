@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { PenTool, Upload, Link as LinkIcon, Info } from "lucide-react";
+import { PenTool, Upload, Link as LinkIcon, Info, CheckCircle2, Clock } from "lucide-react";
 import { useCreatePost, useUploadImage, useListPosts } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { z } from "zod";
@@ -43,6 +43,9 @@ export default function Write() {
 
   const [imageTab, setImageTab] = useState<"upload" | "url">("url");
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submittedPaymentMethod, setSubmittedPaymentMethod] = useState("");
+  const [submittedEmail, setSubmittedEmail] = useState("");
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -78,8 +81,6 @@ export default function Write() {
       const formData = new FormData();
       formData.append("file", file);
       
-      // The generated hook doesn't easily support FormData body if generated with JSON
-      // So we'll use a direct fetch for the upload
       const response = await fetch('/api/upload', {
         method: 'POST',
         body: formData,
@@ -118,23 +119,83 @@ export default function Write() {
   };
 
   const onSubmit = (data: FormValues) => {
-    if (data.type === "sponsored" && (data.paymentMethod === "jazzcash" || data.paymentMethod === "easypaisa")) {
-      if (!data.transactionId || !data.receiptUrl) {
-        toast({ title: "Transaction ID and Receipt are required", variant: "destructive" });
+    if (data.type === "sponsored") {
+      if (!data.authorName || !data.email) {
+        toast({ title: "Full Name and Email are required", variant: "destructive" });
         return;
+      }
+      if (data.paymentMethod === "jazzcash" || data.paymentMethod === "easypaisa") {
+        if (!data.transactionId) {
+          toast({ title: "Transaction ID is required", variant: "destructive" });
+          return;
+        }
+        if (!data.receiptUrl) {
+          toast({ title: "Receipt upload is required", variant: "destructive" });
+          return;
+        }
       }
     }
 
+    const paymentMethodValue = data.paymentMethod;
+    const emailValue = data.email;
+
     createPostMutation.mutate({ data }, {
       onSuccess: () => {
-        toast({ title: "Post submitted successfully", description: "Your post is pending approval." });
-        setLocation("/");
+        setSubmittedPaymentMethod(paymentMethodValue || "");
+        setSubmittedEmail(emailValue);
+        setSubmitted(true);
       },
       onError: () => {
         toast({ title: "Failed to submit post", variant: "destructive" });
       }
     });
   };
+
+  if (submitted) {
+    const isPayoneer = submittedPaymentMethod === "payoneer";
+    return (
+      <div className="min-h-[100dvh] flex flex-col bg-background">
+        <Navbar />
+        <main className="flex-1 flex items-center justify-center py-20 px-4">
+          <Card className="w-full max-w-lg border-border/60 shadow-lg text-center">
+            <CardContent className="p-10 space-y-6">
+              {isPayoneer ? (
+                <>
+                  <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto">
+                    <Clock className="w-8 h-8 text-blue-600" />
+                  </div>
+                  <h2 className="text-2xl font-serif font-bold text-foreground">Payment Request Received</h2>
+                  <p className="text-muted-foreground text-base leading-relaxed">
+                    We will send your payment request to <strong className="text-foreground">{submittedEmail}</strong> within 5–10 minutes.
+                  </p>
+                  <p className="text-sm text-muted-foreground">Your post is pending admin approval and will be published once payment is verified.</p>
+                </>
+              ) : (
+                <>
+                  <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-8 h-8 text-green-600" />
+                  </div>
+                  <h2 className="text-2xl font-serif font-bold text-foreground">Submission Received</h2>
+                  <p className="text-muted-foreground text-base leading-relaxed">
+                    Your post will be approved very soon.
+                  </p>
+                  <p className="text-sm text-muted-foreground">Our team is reviewing your payment and will publish your post shortly.</p>
+                </>
+              )}
+              <Button
+                onClick={() => setLocation("/")}
+                className="w-full"
+                variant="outline"
+              >
+                Back to Home
+              </Button>
+            </CardContent>
+          </Card>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background">
@@ -148,6 +209,7 @@ export default function Write() {
             </div>
             <h1 className="text-4xl md:text-5xl font-serif font-bold text-foreground mb-4">Write a Story</h1>
             <p className="text-lg text-muted-foreground">Share your insights, essays, or narratives with our readers.</p>
+            <p className="text-sm text-muted-foreground mt-2">All posts require admin approval before publishing.</p>
           </div>
 
           <Card className="border-border/60 shadow-lg">
@@ -160,7 +222,7 @@ export default function Write() {
                       name="authorName"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Author Name</FormLabel>
+                          <FormLabel>Full Name <span className="text-destructive">*</span></FormLabel>
                           <FormControl>
                             <Input placeholder="Jane Doe" {...field} />
                           </FormControl>
@@ -173,7 +235,7 @@ export default function Write() {
                       name="email"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Email Address</FormLabel>
+                          <FormLabel>Email Address <span className="text-destructive">*</span></FormLabel>
                           <FormControl>
                             <Input type="email" placeholder="jane@example.com" {...field} />
                           </FormControl>
@@ -188,7 +250,7 @@ export default function Write() {
                     name="title"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Title</FormLabel>
+                        <FormLabel>Title <span className="text-destructive">*</span></FormLabel>
                         <FormControl>
                           <Input placeholder="An Intriguing Title..." className="text-lg font-serif" {...field} />
                         </FormControl>
@@ -235,7 +297,7 @@ export default function Write() {
                     name="content"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Content</FormLabel>
+                        <FormLabel>Content <span className="text-destructive">*</span></FormLabel>
                         <FormControl>
                           <Textarea 
                             placeholder="Write your story here... (Markdown supported)" 
@@ -307,7 +369,7 @@ export default function Write() {
                         name="paymentMethod"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Payment Method</FormLabel>
+                            <FormLabel>Payment Method <span className="text-destructive">*</span></FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl>
                                 <SelectTrigger>
@@ -325,21 +387,44 @@ export default function Write() {
                         )}
                       />
 
-                      {paymentMethod === "payoneer" ? (
-                        <div className="bg-primary/5 p-4 rounded border border-primary/20 flex gap-3 text-sm text-primary">
-                          <Info className="w-5 h-5 flex-shrink-0" />
-                          <p>We will send your payment request to <strong>{form.watch("email") || "your email"}</strong> within 5–10 minutes.</p>
+                      {paymentMethod === "payoneer" && (
+                        <div className="space-y-4">
+                          <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg flex gap-3 text-sm text-blue-800">
+                            <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <p className="font-medium mb-1">How Payoneer works:</p>
+                              <p>We will send your payment request to <strong>{form.watch("email") || "your email address"}</strong> within 5–10 minutes. Your post will be published after payment is verified.</p>
+                            </div>
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-4 text-sm space-y-1">
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Name on account:</span>
+                              <span className="font-medium">{form.watch("authorName") || "—"}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Email for payment link:</span>
+                              <span className="font-medium">{form.watch("email") || "—"}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Amount:</span>
+                              <span className="font-bold text-primary">$1.00</span>
+                            </div>
+                          </div>
                         </div>
-                      ) : (paymentMethod === "jazzcash" || paymentMethod === "easypaisa") && (
+                      )}
+
+                      {(paymentMethod === "jazzcash" || paymentMethod === "easypaisa") && (
                         <div className="space-y-6">
                           <Card className="bg-background border-primary/20">
                             <CardContent className="p-4 space-y-2 text-sm">
-                              <p className="font-semibold mb-2">Send $1 equivalent to:</p>
-                              <div className="flex justify-between border-b pb-1">
+                              <p className="font-semibold mb-2">
+                                Send $1 equivalent via {paymentMethod === "jazzcash" ? "JazzCash" : "EasyPaisa"}:
+                              </p>
+                              <div className="flex justify-between border-b pb-2">
                                 <span className="text-muted-foreground">Receiver Name:</span>
                                 <span className="font-medium">Noem Ahmed Khan</span>
                               </div>
-                              <div className="flex justify-between border-b pb-1">
+                              <div className="flex justify-between border-b pb-2">
                                 <span className="text-muted-foreground">Account Number:</span>
                                 <span className="font-medium font-mono">03151144038</span>
                               </div>
@@ -356,19 +441,25 @@ export default function Write() {
                               name="transactionId"
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel>Transaction ID</FormLabel>
+                                  <FormLabel>Transaction ID <span className="text-destructive">*</span></FormLabel>
                                   <FormControl>
-                                    <Input placeholder="Enter TID" {...field} value={field.value || ""} />
+                                    <Input placeholder="Enter Transaction ID" {...field} value={field.value || ""} />
                                   </FormControl>
                                   <FormMessage />
                                 </FormItem>
                               )}
                             />
                             
-                            <div className="space-y-3">
-                              <Label>Upload Receipt</Label>
+                            <div className="space-y-2">
+                              <Label>
+                                Upload Receipt <span className="text-destructive">*</span>
+                              </Label>
                               <Input type="file" accept="image/*,application/pdf" onChange={handleReceiptUpload} />
-                              {form.watch("receiptUrl") && <p className="text-xs text-green-600">Receipt attached</p>}
+                              {form.watch("receiptUrl") && (
+                                <p className="text-xs text-green-600 flex items-center gap-1">
+                                  <CheckCircle2 className="w-3 h-3" /> Receipt attached
+                                </p>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -386,8 +477,10 @@ export default function Write() {
                       {createPostMutation.isPending 
                         ? "Submitting..." 
                         : postType === "sponsored" 
-                          ? paymentMethod === "payoneer" ? "Submit Post" : "Mark as Paid & Submit"
-                          : "Publish Post"
+                          ? paymentMethod === "payoneer" 
+                            ? "Submit Post" 
+                            : "Submit with Payment"
+                          : "Submit Post"
                       }
                     </Button>
                   </div>
@@ -397,14 +490,16 @@ export default function Write() {
           </Card>
         </div>
 
-        <div className="max-w-[1200px] mx-auto mt-24">
-          <h2 className="text-3xl font-serif font-bold text-foreground mb-8">Recent Submissions</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {postsData?.posts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
+        {postsData && postsData.posts.length > 0 && (
+          <div className="max-w-[1200px] mx-auto mt-24">
+            <h2 className="text-3xl font-serif font-bold text-foreground mb-8">Recent Stories</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {postsData.posts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </main>
 
       <Footer />

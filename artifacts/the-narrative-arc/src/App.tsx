@@ -21,6 +21,7 @@ function Router() {
       <Route path="/sponsored" component={Sponsored} />
       <Route path="/unlock" component={Unlock} />
       <Route path="/post/:id" component={PostDetail} />
+      <Route path="/admin" component={AdminLogin} />
       <Route path="/admin/login" component={AdminLogin} />
       <Route path="/admin/dashboard" component={AdminDashboard} />
       <Route component={NotFound} />

@@ -94,3 +94,41 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+## The Narrative Arc — Blog Hub
+
+### Project Summary
+
+Full-stack blog platform at `artifacts/the-narrative-arc` with admin approval dashboard.
+
+### Key Features
+
+- Writers submit long-form essays via `/write` page
+- All posts go to `pending` approval status by default
+- Sponsored posts ($1) support Payoneer, JazzCash, and EasyPaisa payment flows
+- Admin panel accessible only at `/admin` (hidden — no login button in nav)
+
+### Admin Access
+
+- **URL**: `/admin` → password prompt → `/admin/dashboard`
+- **Password**: set as `ADMIN_PASSWORD` env var (5-digit numeric, e.g. `15149`)
+- **Admin email**: `noemahmadkhan8307@gmail.com`
+- **Auth**: JWT token stored in `localStorage` as `admin_token`, sent as both `Authorization: Bearer` and `x-admin-token` headers
+
+### Payment Flows
+
+- **Payoneer**: admin sends payment request link to user's email within 5–10 min; no TID/receipt required from user
+- **JazzCash/EasyPaisa**: user pays to Noem Ahmed Khan / 03151144038 and uploads Transaction ID + receipt image
+- On submission, admin receives email notification (requires SMTP env vars: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_PORT`, `SMTP_SECURE`)
+
+### Key Files
+
+- `artifacts/the-narrative-arc/src/pages/Write.tsx` — submission form with payment flows
+- `artifacts/the-narrative-arc/src/pages/admin/Login.tsx` — 5-digit code login
+- `artifacts/the-narrative-arc/src/pages/admin/Dashboard.tsx` — approval dashboard
+- `artifacts/api-server/src/routes/admin.ts` — admin API + `sendAdminNotification` helper
+- `artifacts/api-server/src/routes/posts.ts` — post creation + triggers admin email
+
+### Database
+
+Run `pnpm --filter @workspace/db run push` after schema changes to apply migrations in development.

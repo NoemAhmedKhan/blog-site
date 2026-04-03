@@ -24,15 +24,50 @@ const JWT_SECRET = process.env.SESSION_SECRET ?? "narrative-arc-secret";
 const ADMIN_EMAIL = "noemahmadkhan8307@gmail.com";
 
 function verifyAdminToken(req: import("express").Request): boolean {
-  const header = req.headers["x-admin-token"] as string | undefined;
+  const xAdminToken = req.headers["x-admin-token"] as string | undefined;
+  const authHeader = req.headers["authorization"] as string | undefined;
   const query = req.query.token as string | undefined;
-  const token = header ?? query;
+
+  let token = xAdminToken ?? query;
+  if (!token && authHeader?.startsWith("Bearer ")) {
+    token = authHeader.slice(7);
+  }
+
   if (!token) return false;
   try {
     jwt.verify(token, JWT_SECRET);
     return true;
   } catch {
     return false;
+  }
+}
+
+export async function sendAdminNotification(data: {
+  subject: string;
+  html: string;
+}) {
+  const smtpHost = process.env.SMTP_HOST;
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+
+  if (!smtpHost || !smtpUser || !smtpPass) return;
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: parseInt(process.env.SMTP_PORT ?? "587"),
+      secure: process.env.SMTP_SECURE === "true",
+      auth: { user: smtpUser, pass: smtpPass },
+    });
+
+    await transporter.sendMail({
+      from: smtpUser,
+      to: ADMIN_EMAIL,
+      subject: data.subject,
+      html: data.html,
+    });
+  } catch {
+    // Email sending is optional — do not crash if SMTP is not configured
   }
 }
 
@@ -44,7 +79,7 @@ router.post("/admin/login", async (req, res): Promise<void> => {
   }
 
   if (parsed.data.password !== ADMIN_PASSWORD) {
-    res.status(401).json({ error: "Invalid password" });
+    res.status(401).json({ error: "Access Denied" });
     return;
   }
 
@@ -120,7 +155,7 @@ router.patch("/admin/posts/:id/approve", async (req, res): Promise<void> => {
 
   const [post] = await db
     .update(postsTable)
-    .set({ approvalStatus: "approved", updatedAt: new Date() })
+    .set({ approvalStatus: "approved", paymentStatus: "verified", updatedAt: new Date() })
     .where(eq(postsTable.id, params.data.id))
     .returning();
 
@@ -252,21 +287,6 @@ router.post("/admin/payment-requests/:id/notify", async (req, res): Promise<void
           <p>Amount: ${request.amount} | Method: ${request.paymentMethod}</p>
           <p>Your post will be reviewed and published shortly.</p>
           <p>Thank you,<br/>The Narrative Arc Team</p>
-        `,
-      });
-
-      await transporter.sendMail({
-        from: smtpUser,
-        to: ADMIN_EMAIL,
-        subject: `New Payment Request - Order ${request.orderId}`,
-        html: `
-          <h2>New Sponsored Post Payment Request</h2>
-          <p><strong>Order ID:</strong> ${request.orderId}</p>
-          <p><strong>Author:</strong> ${request.authorName} (${request.email})</p>
-          <p><strong>Amount:</strong> ${request.amount}</p>
-          <p><strong>Payment Method:</strong> ${request.paymentMethod}</p>
-          <p><strong>Transaction ID:</strong> ${request.transactionId ?? "N/A"}</p>
-          <p>Please verify and approve from the admin dashboard.</p>
         `,
       });
 

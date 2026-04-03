@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, Search, User, PenSquare } from "lucide-react";
+import { Menu, X, Search, PenSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -77,16 +77,6 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/* Actions */}
-        <div className="hidden md:flex items-center gap-4 ml-4">
-          <Link href="/admin/login">
-            <Button variant="outline" size="sm" className="gap-2 text-muted-foreground hover:text-foreground">
-              <User className="w-4 h-4" />
-              Login
-            </Button>
-          </Link>
-        </div>
-
         {/* Mobile Toggle */}
         <div className="md:hidden flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
@@ -118,14 +108,6 @@ export function Navbar() {
               <span className={link.icon ? "ml-2" : ""}>{link.label}</span>
             </Link>
           ))}
-          <div className="flex items-center gap-4 mt-2">
-            <Link href="/admin/login" className="w-full">
-              <Button variant="outline" className="w-full gap-2 justify-center">
-                <User className="w-4 h-4" />
-                Login
-              </Button>
-            </Link>
-          </div>
         </div>
       )}
     </header>
