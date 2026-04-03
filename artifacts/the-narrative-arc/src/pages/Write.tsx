@@ -387,24 +387,37 @@ export default function Write() {
                       {/* ── PAYONEER ── */}
                       {paymentMethod === "payoneer" && (
                         <div className="space-y-4">
-                          {/* Summary card showing the captured data */}
-                          <div className="bg-background border border-border/60 rounded-lg divide-y divide-border/40 text-sm">
-                            <div className="flex justify-between items-center px-4 py-3">
-                              <span className="text-muted-foreground font-medium">Full Name</span>
-                              <span className="font-medium text-foreground">
-                                {form.watch("authorName") || <span className="italic text-muted-foreground/60">Fill in Full Name above</span>}
-                              </span>
-                            </div>
-                            <div className="flex justify-between items-center px-4 py-3">
-                              <span className="text-muted-foreground font-medium">Email</span>
-                              <span className="font-medium text-foreground">
-                                {form.watch("email") || <span className="italic text-muted-foreground/60">Fill in Email above</span>}
-                              </span>
-                            </div>
-                            <div className="flex justify-between items-center px-4 py-3">
-                              <span className="text-muted-foreground font-medium">Amount</span>
-                              <span className="font-bold text-primary">$1.00</span>
-                            </div>
+                          <div className="grid md:grid-cols-2 gap-6">
+                            <FormField
+                              control={form.control}
+                              name="authorName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Full Name <span className="text-destructive">*</span></FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="Jane Doe" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="email"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Email <span className="text-destructive">*</span></FormLabel>
+                                  <FormControl>
+                                    <Input type="email" placeholder="jane@example.com" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-sm font-medium">Amount</Label>
+                            <Input value="$1.00" disabled className="mt-2 bg-muted/50 font-mono font-bold text-primary w-32" />
                           </div>
                           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3 text-sm text-blue-800">
                             <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
