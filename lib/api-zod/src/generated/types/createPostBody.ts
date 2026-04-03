@@ -23,4 +23,8 @@ export interface CreatePostBody {
   receiptUrl?: string | null;
   /** @nullable */
   paymentMethod?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
+  /** @nullable */
+  phoneNo?: string | null;
 }

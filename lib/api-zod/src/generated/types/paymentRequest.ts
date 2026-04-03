@@ -19,6 +19,10 @@ export interface PaymentRequest {
   transactionId?: string | null;
   /** @nullable */
   receiptUrl?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
+  /** @nullable */
+  phoneNo?: string | null;
   status: PaymentRequestStatus;
   createdAt: string;
 }

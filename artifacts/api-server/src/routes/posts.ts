@@ -95,10 +95,7 @@ router.post("/posts", async (req, res): Promise<void> => {
     }
   }
 
-  const paymentStatus =
-    data.type === "sponsored"
-      ? "pending"
-      : "na";
+  const paymentStatus = data.type === "sponsored" ? "pending" : "na";
 
   const [post] = await db
     .insert(postsTable)
@@ -115,6 +112,8 @@ router.post("/posts", async (req, res): Promise<void> => {
       transactionId: data.transactionId ?? null,
       receiptUrl: data.receiptUrl ?? null,
       paymentMethod: data.paymentMethod ?? null,
+      accountTitle: data.accountTitle ?? null,
+      phoneNo: data.phoneNo ?? null,
     })
     .returning();
 
@@ -128,24 +127,28 @@ router.post("/posts", async (req, res): Promise<void> => {
       paymentMethod: data.paymentMethod ?? "payoneer",
       transactionId: data.transactionId ?? null,
       receiptUrl: data.receiptUrl ?? null,
+      accountTitle: data.accountTitle ?? null,
+      phoneNo: data.phoneNo ?? null,
       status: "pending",
     });
 
     // Send admin notification email (non-blocking)
     sendAdminNotification({
-      subject: `New Sponsored Post Submission - ${data.paymentMethod?.toUpperCase() ?? "PAYONEER"}`,
+      subject: `New Sponsored Post — ${data.paymentMethod?.toUpperCase() ?? "PAYONEER"}`,
       html: `
         <h2>New Sponsored Post Payment Request</h2>
-        <table style="border-collapse: collapse; width: 100%;">
+        <table style="border-collapse: collapse; width: 100%; font-family: sans-serif;">
           <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Author Name</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.authorName}</td></tr>
           <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Email</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.email}</td></tr>
           <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Post Title</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.title}</td></tr>
           <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Payment Method</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.paymentMethod ?? "payoneer"}</td></tr>
           <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Order ID</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.orderId}</td></tr>
           <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Transaction ID</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.transactionId ?? "N/A"}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Account Title</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.accountTitle ?? "N/A"}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Phone No</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${data.phoneNo ?? "N/A"}</td></tr>
           <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Amount</strong></td><td style="padding: 8px; border: 1px solid #ddd;">$1.00</td></tr>
         </table>
-        <p style="margin-top: 16px;">Please log in to the admin dashboard to review and approve this post.</p>
+        <p style="margin-top: 16px; font-family: sans-serif;">Log in to the admin dashboard to review and approve this post.</p>
       `,
     }).catch(() => {});
   }
@@ -158,6 +161,8 @@ router.post("/posts", async (req, res): Promise<void> => {
       transactionId: post.transactionId ?? null,
       receiptUrl: post.receiptUrl ?? null,
       paymentMethod: post.paymentMethod ?? null,
+      accountTitle: post.accountTitle ?? null,
+      phoneNo: post.phoneNo ?? null,
       createdAt: post.createdAt.toISOString(),
     }),
   );
@@ -189,6 +194,8 @@ router.get("/posts/:id", async (req, res): Promise<void> => {
       transactionId: post.transactionId ?? null,
       receiptUrl: post.receiptUrl ?? null,
       paymentMethod: post.paymentMethod ?? null,
+      accountTitle: post.accountTitle ?? null,
+      phoneNo: post.phoneNo ?? null,
       createdAt: post.createdAt.toISOString(),
     }),
   );

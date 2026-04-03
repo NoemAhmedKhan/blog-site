@@ -20,6 +20,8 @@ export const postsTable = pgTable("posts", {
   transactionId: text("transaction_id"),
   receiptUrl: text("receipt_url"),
   paymentMethod: text("payment_method"),
+  accountTitle: text("account_title"),
+  phoneNo: text("phone_no"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

@@ -28,5 +28,9 @@ export interface AdminPost {
   receiptUrl?: string | null;
   /** @nullable */
   paymentMethod?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
+  /** @nullable */
+  phoneNo?: string | null;
   createdAt: string;
 }

@@ -14,6 +14,8 @@ export const paymentRequestsTable = pgTable("payment_requests", {
   paymentMethod: text("payment_method").notNull(),
   transactionId: text("transaction_id"),
   receiptUrl: text("receipt_url"),
+  accountTitle: text("account_title"),
+  phoneNo: text("phone_no"),
   status: paymentRequestStatusEnum("status").notNull().default("pending"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

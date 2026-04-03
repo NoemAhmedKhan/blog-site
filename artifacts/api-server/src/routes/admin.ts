@@ -71,6 +71,20 @@ export async function sendAdminNotification(data: {
   }
 }
 
+function formatPost(p: typeof postsTable.$inferSelect) {
+  return {
+    ...p,
+    imageUrl: p.imageUrl ?? null,
+    orderId: p.orderId ?? null,
+    transactionId: p.transactionId ?? null,
+    receiptUrl: p.receiptUrl ?? null,
+    paymentMethod: p.paymentMethod ?? null,
+    accountTitle: p.accountTitle ?? null,
+    phoneNo: p.phoneNo ?? null,
+    createdAt: p.createdAt.toISOString(),
+  };
+}
+
 router.post("/admin/login", async (req, res): Promise<void> => {
   const parsed = AdminLoginBody.safeParse(req.body);
   if (!parsed.success) {
@@ -120,19 +134,9 @@ router.get("/admin/posts", async (req, res): Promise<void> => {
     db.select({ count: count() }).from(postsTable).where(whereClause),
   ]);
 
-  const formatted = posts.map((p) => ({
-    ...p,
-    imageUrl: p.imageUrl ?? null,
-    orderId: p.orderId ?? null,
-    transactionId: p.transactionId ?? null,
-    receiptUrl: p.receiptUrl ?? null,
-    paymentMethod: p.paymentMethod ?? null,
-    createdAt: p.createdAt.toISOString(),
-  }));
-
   res.json(
     AdminListPostsResponse.parse({
-      posts: formatted,
+      posts: posts.map(formatPost),
       total: totalResult[0]?.count ?? 0,
       page: pageNum,
       limit: pageSize,
@@ -164,17 +168,7 @@ router.patch("/admin/posts/:id/approve", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(
-    AdminApprovePostResponse.parse({
-      ...post,
-      imageUrl: post.imageUrl ?? null,
-      orderId: post.orderId ?? null,
-      transactionId: post.transactionId ?? null,
-      receiptUrl: post.receiptUrl ?? null,
-      paymentMethod: post.paymentMethod ?? null,
-      createdAt: post.createdAt.toISOString(),
-    }),
-  );
+  res.json(AdminApprovePostResponse.parse(formatPost(post)));
 });
 
 router.patch("/admin/posts/:id/reject", async (req, res): Promise<void> => {
@@ -201,17 +195,7 @@ router.patch("/admin/posts/:id/reject", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(
-    AdminRejectPostResponse.parse({
-      ...post,
-      imageUrl: post.imageUrl ?? null,
-      orderId: post.orderId ?? null,
-      transactionId: post.transactionId ?? null,
-      receiptUrl: post.receiptUrl ?? null,
-      paymentMethod: post.paymentMethod ?? null,
-      createdAt: post.createdAt.toISOString(),
-    }),
-  );
+  res.json(AdminRejectPostResponse.parse(formatPost(post)));
 });
 
 router.get("/admin/payment-requests", async (req, res): Promise<void> => {
@@ -231,6 +215,8 @@ router.get("/admin/payment-requests", async (req, res): Promise<void> => {
         ...r,
         transactionId: r.transactionId ?? null,
         receiptUrl: r.receiptUrl ?? null,
+        accountTitle: r.accountTitle ?? null,
+        phoneNo: r.phoneNo ?? null,
         createdAt: r.createdAt.toISOString(),
       })),
     }),

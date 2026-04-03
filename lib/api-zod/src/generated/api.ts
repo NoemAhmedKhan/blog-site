@@ -56,6 +56,8 @@ export const CreatePostBody = zod.object({
   transactionId: zod.string().nullish(),
   receiptUrl: zod.string().nullish(),
   paymentMethod: zod.string().nullish(),
+  accountTitle: zod.string().nullish(),
+  phoneNo: zod.string().nullish(),
 });
 
 /**
@@ -79,6 +81,8 @@ export const GetPostResponse = zod.object({
   transactionId: zod.string().nullish(),
   receiptUrl: zod.string().nullish(),
   paymentMethod: zod.string().nullish(),
+  accountTitle: zod.string().nullish(),
+  phoneNo: zod.string().nullish(),
   createdAt: zod.string(),
 });
 
@@ -136,6 +140,8 @@ export const AdminListPostsResponse = zod.object({
       transactionId: zod.string().nullish(),
       receiptUrl: zod.string().nullish(),
       paymentMethod: zod.string().nullish(),
+      accountTitle: zod.string().nullish(),
+      phoneNo: zod.string().nullish(),
       createdAt: zod.string(),
     }),
   ),
@@ -165,6 +171,8 @@ export const AdminApprovePostResponse = zod.object({
   transactionId: zod.string().nullish(),
   receiptUrl: zod.string().nullish(),
   paymentMethod: zod.string().nullish(),
+  accountTitle: zod.string().nullish(),
+  phoneNo: zod.string().nullish(),
   createdAt: zod.string(),
 });
 
@@ -189,6 +197,8 @@ export const AdminRejectPostResponse = zod.object({
   transactionId: zod.string().nullish(),
   receiptUrl: zod.string().nullish(),
   paymentMethod: zod.string().nullish(),
+  accountTitle: zod.string().nullish(),
+  phoneNo: zod.string().nullish(),
   createdAt: zod.string(),
 });
 
@@ -207,6 +217,8 @@ export const AdminListPaymentRequestsResponse = zod.object({
       paymentMethod: zod.string(),
       transactionId: zod.string().nullish(),
       receiptUrl: zod.string().nullish(),
+      accountTitle: zod.string().nullish(),
+      phoneNo: zod.string().nullish(),
       status: zod.enum(["pending", "confirmed", "rejected"]),
       createdAt: zod.string(),
     }),
