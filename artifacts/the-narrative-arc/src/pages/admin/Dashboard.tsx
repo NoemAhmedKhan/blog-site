@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, ExternalLink, Mail, CheckCircle2, XCircle, Clock, FileText, CreditCard } from "lucide-react";
+import { LogOut, ExternalLink, Mail, CheckCircle2, XCircle, Clock, FileText, CreditCard, Crown } from "lucide-react";
+import { useState } from "react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import type { AdminPost, PaymentRequest } from "@workspace/api-client-react";
@@ -60,10 +61,11 @@ export default function AdminDashboard() {
   });
 
   const approveMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async ({ id, type }: { id: number; type: "normal" | "sponsored" }) => {
       const res = await fetch(`/api/admin/posts/${id}/approve`, {
         method: "PATCH",
-        headers: getAuthHeaders(token),
+        headers: { ...getAuthHeaders(token), "Content-Type": "application/json" },
+        body: JSON.stringify({ type }),
       });
       if (!res.ok) throw new Error("Approval failed");
       return res.json();
@@ -172,7 +174,7 @@ export default function AdminDashboard() {
                       <PendingPostCard
                         key={post.id}
                         post={post}
-                        onApprove={() => approveMutation.mutate(post.id)}
+                        onApprove={(type) => approveMutation.mutate({ id: post.id, type })}
                         onReject={() => rejectMutation.mutate(post.id)}
                         approving={approveMutation.isPending}
                         rejecting={rejectMutation.isPending}
@@ -304,11 +306,14 @@ function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label:
 
 function PendingPostCard({ post, onApprove, onReject, approving, rejecting }: {
   post: AdminPost;
-  onApprove: () => void;
+  onApprove: (type: "normal" | "sponsored") => void;
   onReject: () => void;
   approving: boolean;
   rejecting: boolean;
 }) {
+  const [selectedType, setSelectedType] = useState<"normal" | "sponsored">(
+    (post.type as "normal" | "sponsored") ?? "normal"
+  );
   const isJazzEasy = post.paymentMethod === "jazzcash" || post.paymentMethod === "easypaisa";
 
   return (
@@ -323,16 +328,6 @@ function PendingPostCard({ post, onApprove, onReject, approving, rejecting }: {
           </div>
           <p className="text-xs text-muted-foreground">{format(new Date(post.createdAt), "MMM d, yyyy 'at' h:mm a")}</p>
         </div>
-        <div className="flex gap-2 flex-shrink-0">
-          <Button variant="outline" size="sm" onClick={onApprove} disabled={approving}
-            className="border-green-200 text-green-700 hover:bg-green-50 hover:border-green-300 gap-1">
-            <CheckCircle2 className="w-4 h-4" /> Approve
-          </Button>
-          <Button variant="outline" size="sm" onClick={onReject} disabled={rejecting}
-            className="border-red-200 text-red-700 hover:bg-red-50 hover:border-red-300 gap-1">
-            <XCircle className="w-4 h-4" /> Reject
-          </Button>
-        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 text-sm">
@@ -341,7 +336,6 @@ function PendingPostCard({ post, onApprove, onReject, approving, rejecting }: {
         {post.paymentMethod && <InfoRow label="Payment Method" value={post.paymentMethod.toUpperCase()} />}
         <InfoRow label="Payment Status" value={post.paymentStatus} />
         {post.orderId && <InfoRow label="Order ID" value={post.orderId.substring(0, 12) + "..."} mono />}
-        {/* JazzCash / EasyPaisa specific */}
         {isJazzEasy && post.accountTitle && <InfoRow label="Account Title" value={post.accountTitle} />}
         {isJazzEasy && post.phoneNo && <InfoRow label="Phone No" value={post.phoneNo} mono />}
         {post.transactionId && <InfoRow label="Transaction ID" value={post.transactionId} mono />}
@@ -359,6 +353,45 @@ function PendingPostCard({ post, onApprove, onReject, approving, rejecting }: {
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
         </div>
       )}
+
+      {/* Type selector + action buttons */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-3 border-t border-border/40">
+        <div className="flex items-center gap-1">
+          <span className="text-sm font-medium text-muted-foreground mr-2">Approve as:</span>
+          <label className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer transition-colors text-sm font-medium ${selectedType === "normal" ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground hover:border-border/80"}`}>
+            <input
+              type="radio"
+              name={`type-${post.id}`}
+              value="normal"
+              checked={selectedType === "normal"}
+              onChange={() => setSelectedType("normal")}
+              className="w-3.5 h-3.5 accent-primary"
+            />
+            Normal
+          </label>
+          <label className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer transition-colors text-sm font-medium ${selectedType === "sponsored" ? "border-yellow-400 bg-yellow-50 text-yellow-700" : "border-border text-muted-foreground hover:border-border/80"}`}>
+            <input
+              type="radio"
+              name={`type-${post.id}`}
+              value="sponsored"
+              checked={selectedType === "sponsored"}
+              onChange={() => setSelectedType("sponsored")}
+              className="w-3.5 h-3.5 accent-yellow-500"
+            />
+            <Crown className="w-3.5 h-3.5" /> Sponsored
+          </label>
+        </div>
+        <div className="flex gap-2 flex-shrink-0">
+          <Button variant="outline" size="sm" onClick={() => onApprove(selectedType)} disabled={approving}
+            className="border-green-200 text-green-700 hover:bg-green-50 hover:border-green-300 gap-1">
+            <CheckCircle2 className="w-4 h-4" /> Approve
+          </Button>
+          <Button variant="outline" size="sm" onClick={onReject} disabled={rejecting}
+            className="border-red-200 text-red-700 hover:bg-red-50 hover:border-red-300 gap-1">
+            <XCircle className="w-4 h-4" /> Reject
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

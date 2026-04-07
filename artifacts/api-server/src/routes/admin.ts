@@ -157,9 +157,12 @@ router.patch("/admin/posts/:id/approve", async (req, res): Promise<void> => {
     return;
   }
 
+  const bodyType = req.body?.type as "normal" | "sponsored" | undefined;
+  const typeOverride = bodyType === "normal" || bodyType === "sponsored" ? { type: bodyType } : {};
+
   const [post] = await db
     .update(postsTable)
-    .set({ approvalStatus: "approved", paymentStatus: "verified", updatedAt: new Date() })
+    .set({ approvalStatus: "approved", paymentStatus: "verified", updatedAt: new Date(), ...typeOverride })
     .where(eq(postsTable.id, params.data.id))
     .returning();
 
