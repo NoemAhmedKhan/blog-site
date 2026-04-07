@@ -21,7 +21,7 @@ const router: IRouter = Router();
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "admin123";
 const JWT_SECRET = process.env.SESSION_SECRET ?? "narrative-arc-secret";
-const ADMIN_EMAIL = "noemahmadkhan8307@gmail.com";
+const ADMIN_EMAIL = "support.thenarrativearc@gmail.com";
 
 function verifyAdminToken(req: import("express").Request): boolean {
   const xAdminToken = req.headers["x-admin-token"] as string | undefined;

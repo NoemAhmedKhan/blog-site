@@ -112,7 +112,7 @@ Full-stack blog platform at `artifacts/the-narrative-arc` with admin approval da
 
 - **URL**: `/admin` → password prompt → `/admin/dashboard`
 - **Password**: set as `ADMIN_PASSWORD` env var (5-digit numeric, e.g. `15149`)
-- **Admin email**: `noemahmadkhan8307@gmail.com`
+- **Admin email**: `support.thenarrativearc@gmail.com`
 - **Auth**: JWT token stored in `localStorage` as `admin_token`, sent as both `Authorization: Bearer` and `x-admin-token` headers
 
 ### Payment Flows

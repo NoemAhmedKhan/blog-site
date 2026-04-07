@@ -15,7 +15,7 @@ export function Navbar() {
     { label: "Home", href: "/" },
     { label: "About", href: "/#about", isAnchor: true },
     { label: "Write", href: "/write", icon: <PenSquare className="w-4 h-4 mr-2" /> },
-    { label: "Sponsored", href: "/sponsored" },
+    { label: "Posts", href: "/sponsored" },
     { label: "Contact", href: "/#contact", isAnchor: true },
   ];
 

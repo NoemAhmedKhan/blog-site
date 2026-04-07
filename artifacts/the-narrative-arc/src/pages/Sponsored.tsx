@@ -5,7 +5,7 @@ import { PostCard } from "@/components/ui/PostCard";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { Sparkles, Crown } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Sponsored() {
@@ -54,9 +54,8 @@ export default function Sponsored() {
           </motion.div>
 
           <div className="mb-8 border-b border-border pb-4 flex items-center justify-between">
-            <h2 className="text-2xl font-serif font-bold text-foreground flex items-center gap-2">
-              <Crown className="w-5 h-5 text-yellow-500" />
-              Featured Stories
+            <h2 className="text-2xl font-serif font-bold text-foreground">
+              Posted Stories
             </h2>
           </div>
 

@@ -150,7 +150,7 @@ export default function Home() {
             <section className="py-20 bg-muted/30 border-y border-border/50">
               <div className="max-w-[1200px] mx-auto px-4 md:px-6">
                 <div className="flex items-center justify-between mb-10">
-                  <h2 className="text-3xl font-serif font-bold text-foreground">Featured Stories</h2>
+                  <h2 className="text-3xl font-serif font-bold text-foreground">Posted Stories</h2>
                 </div>
                 <Carousel />
               </div>
