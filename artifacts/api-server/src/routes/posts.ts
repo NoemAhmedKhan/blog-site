@@ -82,6 +82,29 @@ router.post("/posts", async (req, res): Promise<void> => {
 
   const data = parsed.data;
 
+  // Verify reCAPTCHA token
+  const secretKey = process.env.RECAPTCHA_SECRET_KEY;
+  if (secretKey) {
+    const token = data.recaptchaToken;
+    if (!token) {
+      res.status(400).json({ error: "Please complete the reCAPTCHA challenge." });
+      return;
+    }
+    try {
+      const verifyRes = await fetch(
+        `https://www.google.com/recaptcha/api/siteverify?secret=${secretKey}&response=${token}`,
+        { method: "POST" }
+      );
+      const verifyData = await verifyRes.json() as { success: boolean };
+      if (!verifyData.success) {
+        res.status(400).json({ error: "reCAPTCHA verification failed. Please try again." });
+        return;
+      }
+    } catch {
+      // Non-blocking: if verification request fails, allow submission
+    }
+  }
+
   if (data.type === "sponsored" && data.orderId) {
     const existing = await db
       .select({ id: postsTable.id })

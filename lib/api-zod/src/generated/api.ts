@@ -58,6 +58,7 @@ export const CreatePostBody = zod.object({
   paymentMethod: zod.string().nullish(),
   accountTitle: zod.string().nullish(),
   phoneNo: zod.string().nullish(),
+  recaptchaToken: zod.string().optional(),
 });
 
 /**

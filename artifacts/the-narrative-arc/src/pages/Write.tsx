@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import ReCAPTCHA from "react-google-recaptcha";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,9 @@ export default function Write() {
   const [submitted, setSubmitted] = useState(false);
   const [submittedPaymentMethod, setSubmittedPaymentMethod] = useState("");
   const [submittedEmail, setSubmittedEmail] = useState("");
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<ReCAPTCHA>(null);
+  const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),

@@ -35,7 +35,7 @@ export function Footer() {
               <li><a href="#" className="text-sm text-accent-foreground/80 hover:text-white transition-colors">Terms of Service</a></li>
               <li><a href="#" className="text-sm text-accent-foreground/80 hover:text-white transition-colors">Privacy Policy</a></li>
               <li><a href="#" className="text-sm text-accent-foreground/80 hover:text-white transition-colors">Cookie Policy</a></li>
-              <li className="text-sm text-accent-foreground/80 pt-2">hello@thenarrativearc.com</li>
+              <li className="text-sm text-accent-foreground/80 pt-2">support.thenarrativearc@gmail.com</li>
             </ul>
           </div>
 
